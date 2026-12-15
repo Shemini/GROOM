@@ -111,6 +111,13 @@ function toggleCursorLock(){
 function updateToolPanelVisibility(){
   const playing = (gameState === 'playing');
   const settings = el('settingsPanel');
+  if(!DEV_MODE){
+    // Live game: neither panel is ever shown.
+    if(settings) settings.style.display = 'none';
+    const d = el('debugPanel');
+    if(d){ d.classList.add('hidden'); d.style.display = 'none'; }
+    return;
+  }
   // Only on the deliberate cursor-unlock screen (B). Pause, level-up and the title screen all
   // have their own UI, and the tuning panel was cluttering every one of them.
   if(settings) settings.style.display = (gameState === 'settings') ? '' : 'none';
@@ -193,8 +200,9 @@ function handleKeyDown(e){
   if(e.code==='Escape' && gameState==='paused'){ resumeFromPause(); return; }
   if(e.code==='KeyR' && gameState==='playing') startReload();
   if(e.code==='KeyM' && gameState!=='loading' && gameState!=='menu') toggleMute();
-  if(e.code==='KeyB') toggleCursorLock();
-  if(e.code==='Backquote'){ debugPanelEl.classList.toggle('hidden'); debugPanelEl.style.display=''; updateToolPanelVisibility(); }
+  // Developer tools: only with DEV_MODE (config.js).
+  if(DEV_MODE && e.code==='KeyB') toggleCursorLock();
+  if(DEV_MODE && e.code==='Backquote'){ debugPanelEl.classList.toggle('hidden'); debugPanelEl.style.display=''; updateToolPanelVisibility(); }
   if(e.code==='KeyE' && gameState==='playing' && currentInteractable){
     if(currentInteractable.type==='station') interactStation(currentInteractable.station);
     else if(currentInteractable.type==='box') interactBox();

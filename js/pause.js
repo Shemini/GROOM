@@ -24,7 +24,6 @@ const PAUSE_CONTROLS = [
   { keys:['1','2','3','4'],      what:'ctl.slots' },
   { keys:['@key.wheel'],         what:'ctl.wheel' },
   { keys:['M'],                  what:'ctl.mute' },
-  { keys:['B'],                  what:'ctl.cursor' },
   { keys:['@key.esc'],           what:'ctl.pause' },
 ];
 

@@ -275,15 +275,98 @@ function getFloorY(x, z, fromY){
 }
 // Used only for short validation checks (nav-grid edges, spawn/box placement) where we just
 // need a yes/no, not a slide response.
+// ---------- fast horizontal rays ----------
+// Wall checks (resolveSlide, canMoveToRadius) used to cast three.js rays against the whole
+// collision mesh, testing every one of its triangles: about 0.05 ms a ray, several rays per
+// enemy per frame. With 60-70 enemies alive that alone was 7-10 ms a frame. This walks only the
+// 4 m buckets of the acceleration grid that the ray actually crosses, and tests only their
+// triangles, with the same rules as the three.js raycast (front faces only, as the collision
+// mesh is single-sided) and the same blocking rules as isBlockingHit.
+// Returns the nearest BLOCKING hit within `far` as { distance, nx, ny, nz } (the face normal),
+// null when nothing blocks, or undefined when the grid isn't built (callers then fall back).
+let accelStamp = null, accelStampId = 0;
+function accelWallRay(ox, oy, oz, dx, dz, far, minWallY){
+  if(!triBuckets) return undefined;
+  // A horizontal ray stays at height oy, so a hit at or below minWallY can never block.
+  if(oy <= minWallY) return null;
+  if(!accelStamp || accelStamp.length !== triVerts.length/9) accelStamp = new Uint32Array(triVerts.length/9);
+  if(++accelStampId === 0xffffffff){ accelStamp.fill(0); accelStampId = 1; }
+  const stamp = accelStampId;
+
+  let best = null, bestT = far;
+  const testBucket = (bi)=>{
+    const bucket = triBuckets[bi];
+    if(!bucket) return;
+    for(let n=0;n<bucket.length;n++){
+      const t = bucket[n];
+      if(accelStamp[t] === stamp) continue;
+      accelStamp[t] = stamp;
+      const o = t*9;
+      const ax=triVerts[o],   ay=triVerts[o+1], az=triVerts[o+2];
+      const bx=triVerts[o+3], by=triVerts[o+4], bz=triVerts[o+5];
+      const cx=triVerts[o+6], cy=triVerts[o+7], cz=triVerts[o+8];
+      // Möller-Trumbore, as three.js's Ray.intersectTriangle with back faces culled.
+      const e1x=bx-ax, e1y=by-ay, e1z=bz-az, e2x=cx-ax, e2y=cy-ay, e2z=cz-az;
+      const nx0 = e1y*e2z - e1z*e2y, ny0 = e1z*e2x - e1x*e2z, nz0 = e1x*e2y - e1y*e2x;
+      const DdN = dx*nx0 + dz*nz0;                    // dir·normal (dir.y is 0)
+      if(DdN >= 0) continue;                          // back face or edge-on: no hit
+      const qx=ox-ax, qy=oy-ay, qz=oz-az;
+      // DdQxE2 = dir·(q × e2), DdE1xQ = dir·(e1 × q), all with dir = (dx, 0, dz)
+      const qxe2x = qy*e2z - qz*e2y, qxe2z = qx*e2y - qy*e2x;
+      const DdQxE2 = -(dx*qxe2x + dz*qxe2z);
+      if(DdQxE2 < 0) continue;
+      const e1xqx = e1y*qz - e1z*qy, e1xqz = e1x*qy - e1y*qx;
+      const DdE1xQ = -(dx*e1xqx + dz*e1xqz);
+      if(DdE1xQ < 0 || DdQxE2 + DdE1xQ > -DdN) continue;
+      // three.js: QdN = -sign * diff·normal, and sign is -1 for a front face.
+      const QdN = qx*nx0 + qy*ny0 + qz*nz0;
+      if(QdN < 0) continue;                           // behind the origin
+      const dist = QdN / -DdN;
+      if(dist > bestT) continue;
+      // Blocking? The same test as isBlockingHit: steep enough to be a wall. The face normal
+      // three.js reports is (c-b)×(a-b), which points the same way as e1×e2.
+      const len = Math.hypot(nx0, ny0, nz0);
+      if(len < 1e-12) continue;
+      if(ny0/len > WALKABLE_NORMAL_Y) continue;
+      bestT = dist;
+      best = { distance: dist, nx: nx0/len, ny: ny0/len, nz: nz0/len };
+    }
+  };
+
+  // Walk the grid cells the segment crosses (Amanatides & Woo).
+  let gx = Math.floor((ox-accelMinX)/accelCell), gz = Math.floor((oz-accelMinZ)/accelCell);
+  const stepX = dx > 0 ? 1 : (dx < 0 ? -1 : 0), stepZ = dz > 0 ? 1 : (dz < 0 ? -1 : 0);
+  const nextX = accelMinX + (gx + (stepX > 0 ? 1 : 0))*accelCell;
+  const nextZ = accelMinZ + (gz + (stepZ > 0 ? 1 : 0))*accelCell;
+  let tMaxX = stepX !== 0 ? (nextX - ox)/dx : Infinity;
+  let tMaxZ = stepZ !== 0 ? (nextZ - oz)/dz : Infinity;
+  const tDeltaX = stepX !== 0 ? accelCell/Math.abs(dx) : Infinity;
+  const tDeltaZ = stepZ !== 0 ? accelCell/Math.abs(dz) : Infinity;
+  let tCell = 0;
+  for(let guard=0; guard<4096; guard++){
+    if(gx>=0 && gx<accelW && gz>=0 && gz<accelH) testBucket(gz*accelW+gx);
+    // A hit closer than where the next cell starts can't be beaten by anything further on.
+    const tNext = Math.min(tMaxX, tMaxZ);
+    if(best && best.distance <= tNext) break;
+    if(tNext > far) break;
+    if(tMaxX < tMaxZ){ gx += stepX; tCell = tMaxX; tMaxX += tDeltaX; }
+    else { gz += stepZ; tCell = tMaxZ; tMaxZ += tDeltaZ; }
+    if((stepX > 0 && gx >= accelW) || (stepX < 0 && gx < 0) || (stepZ > 0 && gz >= accelH) || (stepZ < 0 && gz < 0)) break;
+  }
+  return best;
+}
+
 function canMoveToRadius(fromX, fromZ, toX, toZ, height, radius){
   const dx=toX-fromX, dz=toZ-fromZ;
   const dist = Math.hypot(dx,dz);
   if(dist<0.0001) return true;
+  const minWallY = height - 1.3 - STEP_SMOOTH_MAX;
+  const fast = accelWallRay(fromX, height, fromZ, dx/dist, dz/dist, dist + radius, minWallY);
+  if(fast !== undefined) return !(fast && fast.distance < dist+radius);
   const dir = new THREE.Vector3(dx,0,dz).normalize();
   raycaster.set(new THREE.Vector3(fromX,height,fromZ), dir);
   raycaster.far = dist + radius;
   const hits = raycaster.intersectObjects(collisionMeshes, false);
-  const minWallY = height - 1.3 - STEP_SMOOTH_MAX;
   const blocking = hits.find(h => h.distance < dist+radius && isBlockingHit(h, minWallY));
   return !blocking;
 }
@@ -316,15 +399,22 @@ function resolveSlide(fromX, fromZ, dx, dz, height, radius, feetYRef){
     const dist = Math.hypot(moveX, moveZ);
     if(dist<0.0001) return { x:fromX, z:fromZ };
     const dirX = moveX/dist, dirZ = moveZ/dist;
-    raycaster.set(new THREE.Vector3(fromX,height,fromZ), new THREE.Vector3(dirX,0,dirZ));
-    raycaster.far = dist+radius;
-    const hits = raycaster.intersectObjects(collisionMeshes, false);
-    const blocking = hits.find(h => h.distance < dist+radius && isBlockingHit(h, minWallY));
-    if(!blocking){
-      return { x: fromX+moveX, z: fromZ+moveZ };
+    let normal;
+    const fast = accelWallRay(fromX, height, fromZ, dirX, dirZ, dist+radius, minWallY);
+    if(fast !== undefined){
+      if(!fast || !(fast.distance < dist+radius)) return { x: fromX+moveX, z: fromZ+moveZ };
+      normal = new THREE.Vector3(fast.nx, 0, fast.nz);
+    } else {
+      raycaster.set(new THREE.Vector3(fromX,height,fromZ), new THREE.Vector3(dirX,0,dirZ));
+      raycaster.far = dist+radius;
+      const hits = raycaster.intersectObjects(collisionMeshes, false);
+      const blocking = hits.find(h => h.distance < dist+radius && isBlockingHit(h, minWallY));
+      if(!blocking){
+        return { x: fromX+moveX, z: fromZ+moveZ };
+      }
+      if(!blocking.face) return { x:fromX, z:fromZ };
+      normal = blocking.face.normal.clone().transformDirection(blocking.object.matrixWorld);
     }
-    if(!blocking.face) return { x:fromX, z:fromZ };
-    let normal = blocking.face.normal.clone().transformDirection(blocking.object.matrixWorld);
     normal.y = 0;
     if(normal.lengthSq()<0.0001) return { x:fromX, z:fromZ };
     normal.normalize();
@@ -337,6 +427,11 @@ function resolveSlide(fromX, fromZ, dx, dz, height, radius, feetYRef){
   const finalDist = Math.hypot(moveX, moveZ);
   if(finalDist<0.0001) return { x:fromX, z:fromZ };
   const fdirX=moveX/finalDist, fdirZ=moveZ/finalDist;
+  const fastFinal = accelWallRay(fromX, height, fromZ, fdirX, fdirZ, finalDist+radius, minWallY);
+  if(fastFinal !== undefined){
+    if(fastFinal && fastFinal.distance < finalDist+radius) return { x:fromX, z:fromZ };
+    return { x: fromX+moveX, z: fromZ+moveZ };
+  }
   raycaster.set(new THREE.Vector3(fromX,height,fromZ), new THREE.Vector3(fdirX,0,fdirZ));
   raycaster.far = finalDist+radius;
   const finalHits = raycaster.intersectObjects(collisionMeshes, false);
