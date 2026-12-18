@@ -16,12 +16,15 @@ function getBlobShadowGeometry(){
 // THREE.Sprite, which always fully faces the camera on all axes and therefore could never
 // show a side/back view). This is also what makes shadow casting/receiving possible at all —
 // Sprite objects are excluded from three.js's shadow map pass entirely.
+// The sprite sheet a definition draws from: its own, or another type's for a stand-in skin.
+function enemyTexOf(def){ return enemyTextures[def.texKey || def.id]; }
+
 function createZombieVisual(def, heightWorld, widthWorld){
   const group = new THREE.Group();
   // Each zombie needs its own Texture instance (not the shared source) since offset/repeat
   // drive its individual animation frame — cloning is cheap, it references the same
   // already-uploaded image data rather than duplicating it.
-  const tex = enemyTextures[def.id].clone();
+  const tex = enemyTexOf(def).clone();
   tex.needsUpdate = true;
   tex.repeat.set(1/def.cols, 1/def.rows);
   const first = def.anims.walkToward;
@@ -158,11 +161,13 @@ function clusterPointNear(anchor, spread){
 }
 
 function spawnOneEnemy(def, forcedPos, opts){
+  def = enemySkinFor(def);       // children in suits when Infanticide is off
+  if(!enemyTexOf(def)) return null;
   const pos = forcedPos || findSpawnPosition();
 
   const heightMult = 1 + (Math.random()-0.5)*ZOMBIE_HEIGHT_VARIATION;
   const zHeight = AVG_ZOMBIE_HEIGHT*def.heightMult*heightMult;
-  const img = enemyTextures[def.id].image;
+  const img = enemyTexOf(def).image;
   const frameAspect = img ? (img.width/def.cols)/(img.height/def.rows) : 0.5;
   // Width is based on the type's average height, not this individual's, so only height varies.
   const zWidth = AVG_ZOMBIE_HEIGHT*def.heightMult*frameAspect*def.widthStretch;
@@ -207,6 +212,36 @@ function spawnOneEnemy(def, forcedPos, opts){
   billboard.userData.zombieRef=z;
   zombies.push(z);
   return z;
+}
+
+// Infanticide toggled mid-run: the children already out there change clothes on the spot (the
+// ones already dying finish as they are). Same height; the width, hitbox and sheet follow the
+// new skin, and the animation restarts on the new sheet.
+function reskinChildren(){
+  for(const z of zombies){
+    if(z.dying || !ENEMY_TYPES[z.def.id] || !KID_SUIT_SKINS[z.def.id]) continue;
+    const def = enemySkinFor(ENEMY_TYPES[z.def.id]);
+    if(def === z.def) continue;
+    const src = enemyTexOf(def);
+    if(!src) continue;
+    const old = z.billboard.material.map;
+    const tex = src.clone(); tex.needsUpdate = true;
+    tex.repeat.set(1/def.cols, 1/def.rows);
+    z.billboard.material.map = tex;
+    z.billboard.material.needsUpdate = true;
+    if(old) old.dispose();
+    const img = src.image;
+    const frameAspect = img ? (img.width/def.cols)/(img.height/def.rows) : 0.5;
+    z.width = AVG_ZOMBIE_HEIGHT*def.heightMult*frameAspect*def.widthStretch;
+    z.collisionRadius = (z.width/def.widthStretch*def.hitboxWidthFraction)/2;
+    z.billboard.scale.x = z.width;
+    const blobRadius = z.collisionRadius*1.6;
+    z.blob.scale.set(blobRadius, blobRadius, 1);
+    z.def = def;
+    z.attacking = false;
+    z.animKey = null;            // the animation driver starts again on the new sheet
+    z.animFrame = 0;
+  }
 }
 
 // Strongest slow field the player is standing in, as a speed multiplier (1 = unaffected).

@@ -240,10 +240,11 @@ function loadPrefs(){
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     if(typeof p.sensitivity === 'number' && p.sensitivity > 0) settings.mouseSensitivity = p.sensitivity;
     if(typeof p.volume === 'number') masterVolume = Math.max(0, Math.min(1, p.volume));
+    if(typeof p.children === 'boolean') showChildren = p.children;
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREFS_KEY, JSON.stringify({ sensitivity: settings.mouseSensitivity, volume: masterVolume })); }catch(e){}
+  try{ localStorage.setItem(PREFS_KEY, JSON.stringify({ sensitivity: settings.mouseSensitivity, volume: masterVolume, children: showChildren })); }catch(e){}
 }
 
 function refreshSettingsUI(){
@@ -255,6 +256,8 @@ function refreshSettingsUI(){
   if(vol) vol.value = Math.round(masterVolume*100);
   const vv = document.getElementById('setVolVal');
   if(vv) vv.textContent = Math.round(masterVolume*100) + '%';
+  const kids = document.getElementById('setKids');
+  if(kids){ kids.textContent = t(showChildren ? 'set.on' : 'set.off'); kids.classList.toggle('primary', showChildren); }
   const lang = document.getElementById('setLang');
   if(lang) lang.textContent = t('set.langName');
   // Keep the developer panel's raw slider in step with this one.
@@ -268,7 +271,7 @@ function openSettingsModal(from){
   settingsReturnTo = from || null;
   refreshSettingsUI();
   document.getElementById('settingsModal').classList.remove('hidden');
-  scaleStonePanel('playerSettingsPanel', 600, 560);
+  scaleStonePanel('playerSettingsPanel', 600, 660);
 }
 function closeSettingsModal(){
   document.getElementById('settingsModal').classList.add('hidden');
@@ -289,13 +292,18 @@ function initMenus(){
   on('setSens', 'input', e=>{ settings.mouseSensitivity = sliderToSensitivity(+e.target.value); refreshSettingsUI(); });
   on('setVol', 'input', e=>{ masterVolume = (+e.target.value)/100; applyMasterVolume(); refreshSettingsUI(); });
   on('setLang', 'click', ()=>{ cycleLanguage(); refreshSettingsUI(); });
+  on('setKids', 'click', ()=>{
+    showChildren = !showChildren;
+    if(typeof reskinChildren === 'function') reskinChildren();
+    savePrefs(); refreshSettingsUI();
+  });
   on('setBack', 'click', closeSettingsModal);
   // Clicks inside the panel must not reach the title screen or the game behind it.
   ['settingsModal', 'gameOverOverlay'].forEach(id=>{ const n = document.getElementById(id); if(n) n.addEventListener('click', stop); });
 
   on('btnSettingsMenu', 'click', ()=>openSettingsModal('title'));
   window.addEventListener('resize', ()=>{
-    if(settingsModalOpen()) scaleStonePanel('playerSettingsPanel', 600, 560);
+    if(settingsModalOpen()) scaleStonePanel('playerSettingsPanel', 600, 660);
     if(!gameOverOverlay.classList.contains('hidden')) scaleStonePanel('runPanel', 1170, 820);
   });
   refreshSettingsUI();

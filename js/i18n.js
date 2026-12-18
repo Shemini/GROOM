@@ -81,7 +81,7 @@ const I18N = {
     'lb.rejected':'Esta cuenta no puede guardar puntuaciones.',
     'rar.normal':'NORMAL', 'rar.uncommon':'POCO COMÚN', 'rar.rare':'RARO', 'rar.epic':'ÉPICO', 'rar.legendary':'LEGENDARIO',
     'fx.health':'salud máx.', 'fx.reloadTime':'tiempo de recarga', 'fx.intensity':'intensidad', 'fx.crit':'crítico',
-    'en.TrajeA':'TRAJE', 'en.TrajeB':'TRAJE GORDO', 'en.MujerA':'INVITADA', 'en.MujerB':'SEÑORA',
+    'en.TrajeA':'TRAJE', 'en.TrajeB':'TRAJE GORDO', 'en.MujerA':'INVITADA',
     'en.NinoA':'NIÑO', 'en.NinaA':'NIÑA',
     'bn.box':'CAJA DE FIESTA', 'bn.boxAll':'¡Ya las tienes todas!',
     'bn.boxGot':'¡{w}!', 'bn.boxSwap':'{w} — elige cuál reemplazar',
@@ -117,6 +117,7 @@ const I18N = {
     'go.damage':'DAÑO POR ARMA', 'go.noDamage':'SIN DAÑO REGISTRADO',
     'set.title':'AJUSTES', 'set.sens':'Sensibilidad del ratón', 'set.volume':'Volumen',
     'set.lang':'Idioma', 'set.langName':'ESPAÑOL', 'set.back':'VOLVER',
+    'set.kids':'Infanticidio', 'set.on':'SÍ', 'set.off':'NO',
 
     // --- combo stages ---
     'combo.0':'SERIO', 'combo.1':'CONTENTO', 'combo.2':'EUFÓRICO', 'combo.3':'LOCO', 'combo.4':'DEMONIO',
@@ -236,7 +237,7 @@ const I18N = {
     'lb.rejected':'This account can\'t save scores.',
     'rar.normal':'NORMAL', 'rar.uncommon':'UNCOMMON', 'rar.rare':'RARE', 'rar.epic':'EPIC', 'rar.legendary':'LEGENDARY',
     'fx.health':'max health', 'fx.reloadTime':'reload time', 'fx.intensity':'intensity', 'fx.crit':'crit chance',
-    'en.TrajeA':'SUIT', 'en.TrajeB':'BIG SUIT', 'en.MujerA':'GUEST', 'en.MujerB':'AUNTIE',
+    'en.TrajeA':'SUIT', 'en.TrajeB':'BIG SUIT', 'en.MujerA':'GUEST',
     'en.NinoA':'BOY', 'en.NinaA':'GIRL',
     'bn.box':'PARTY BOX', 'bn.boxAll':'You already own them all!',
     'bn.boxGot':'{w}!', 'bn.boxSwap':'{w} — choose one to replace',
@@ -270,6 +271,7 @@ const I18N = {
     'go.damage':'DAMAGE BY WEAPON', 'go.noDamage':'NO DAMAGE RECORDED',
     'set.title':'SETTINGS', 'set.sens':'Mouse sensitivity', 'set.volume':'Volume',
     'set.lang':'Language', 'set.langName':'ENGLISH', 'set.back':'BACK',
+    'set.kids':'Infanticide', 'set.on':'ON', 'set.off':'OFF',
 
     'combo.0':'SERIOUS', 'combo.1':'HAPPY', 'combo.2':'ECSTATIC', 'combo.3':'CRAZY', 'combo.4':'DEMON',
 

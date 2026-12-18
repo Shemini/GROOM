@@ -503,31 +503,6 @@ const ENEMY_TYPES = {
     slowField:null,
     deathExplosion:null,
   },
-  MujerB: {
-    id:'MujerB',
-    footstepFrames:[6, 14],      // walk frames on which a foot lands
-    // Borrowing MujerA's art until she has her own; the dress recolour keeps them distinct.
-    texture:'./MujerA.png',
-    mask:'./MujerA_Alpha.jpg',
-    cols:16, rows:4,
-    anims:{
-      walkToward:{ startRow:0, frames:16, duration:16/11 },   // a touch slower, she's heavier
-      walkAway:  { startRow:1, frames:16, duration:16/11 },
-      attack:    { startRow:2, frames:16, duration:16/16 },
-      death:     { startRow:3, frames:16, duration:16/12 },
-    },
-    heightMult:0.98,
-    widthStretch:1.12,
-    hitboxWidthFraction:115/256,
-    headHeightFraction:80/512,
-    hpMult:0.9, speedMult:0.9, damageMult:1.25, rewardMult:1.2,
-    attackDamageFrame:11,       // ~62% in, matching MujerA's readable wind-up
-    attackSpeedMult:1.0,
-    unlockMin:2,
-    spawnCost:1.5,
-    slowField:null,
-    deathExplosion:null,
-  },
   NinoA: {
     id:'NinoA',
     footstepFrames:[3, 7],      // walk frames on which a foot lands
@@ -590,6 +565,43 @@ const ENEMY_TYPES = {
   },
 
 };
+
+// =================================================================
+// INFANTICIDE OFF (Settings): the children wear TrajeA's suit instead, at their own size.
+// Each child type gets a stand-in definition: its own stats, speed, pack size and timing, with
+// TrajeA's sheet, animation rows and proportions. The punch still lands twice per cycle, at a
+// quarter and three quarters through, mapped onto the suit's attack frames.
+// =================================================================
+let showChildren = true;          // set from the saved settings (menus.js)
+const KID_SUIT_SKINS = {};
+(function(){
+  const suit = ENEMY_TYPES.TrajeA;
+  ['NinoA', 'NinaA'].forEach(id=>{
+    const kid = ENEMY_TYPES[id];
+    if(!kid || !suit) return;
+    const n = suit.anims.attack.frames;
+    KID_SUIT_SKINS[id] = Object.assign({}, kid, {
+      texKey: suit.id, texture: suit.texture, mask: undefined, tint: suit.tint,
+      cols: suit.cols, rows: suit.rows,
+      anims: {
+        walkToward: Object.assign({}, suit.anims.walkToward, { duration: kid.anims.walkToward.duration }),
+        walkAway:   Object.assign({}, suit.anims.walkAway,   { duration: kid.anims.walkAway.duration }),
+        attack:     Object.assign({}, suit.anims.attack,     { duration: kid.anims.attack.duration }),
+        death:      suit.anims.death,
+      },
+      footstepFrames: suit.footstepFrames,
+      headHeightFraction: suit.headHeightFraction,
+      hitboxWidthFraction: suit.hitboxWidthFraction,
+      widthStretch: suit.widthStretch,
+      attackDamageFrames: [Math.max(1, Math.round(n*0.25)), Math.max(1, Math.round(n*0.75))],
+      suitSkin: true,
+    });
+  });
+})();
+// The definition an enemy of this type should actually be built from.
+function enemySkinFor(def){
+  return (!showChildren && def && KID_SUIT_SKINS[def.id]) || def;
+}
 
 // =================================================================
 // LETTER ENEMIES
