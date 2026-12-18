@@ -67,15 +67,141 @@ function showRunSummary(){
   const el2 = document.getElementById('runScore');
   const target = runFinalScore(), t0 = performance.now();
 
-  // On the wedding site (mariaysabas.es/groom/) the run is saved to the player's account.
-  // window.weddingScores only exists there; elsewhere this does nothing.
-  if(window.weddingScores) window.weddingScores.save('groom', target, false);
+  // On the wedding site (mariaysabas.es/groom/): save the run to the player's account and
+  // show the leaderboard. Elsewhere the board stays hidden.
+  startRunBoard(target);
   const tick = ()=>{
     const k = Math.min(1, (performance.now() - t0)/1400);
     el2.textContent = fmt(target * (1 - Math.pow(1-k, 3)));
     if(k < 1 && !gameOverOverlay.classList.contains('hidden')) requestAnimationFrame(tick);
   };
   tick();
+}
+
+// =================================================================
+// LEADERBOARD AND ACCOUNT (wedding site only)
+// The site's /auth.js (loaded by index.html at mariaysabas.es/groom/) provides
+// window.weddingScores: the player's login state, saving, and the leaderboard. Anywhere else
+// it doesn't exist and none of this shows.
+//
+// Not logged in: the run isn't saved yet. The panel says so, with a button that opens the
+// site's login in a new tab; logging in there is picked up here, and this run is saved then.
+// =================================================================
+let boardRun = null, boardUnsub = null;
+
+function boardAvailable(){
+  const ws = window.weddingScores;
+  return !!(ws && typeof ws.leaderboard === 'function' && typeof ws.status === 'function' && ws.status().configured);
+}
+
+function startRunBoard(score){
+  stopRunBoard();
+  const ws = window.weddingScores;
+  const top = document.getElementById('runTop'), box = document.getElementById('runBoard');
+  if(!boardAvailable()){
+    if(top) top.classList.remove('withBoard');
+    if(box) box.classList.add('hidden');
+    // An older site script without the leaderboard: save the old way (it shows its own notice).
+    if(ws && typeof ws.save === 'function' && typeof ws.leaderboard !== 'function') ws.save('groom', score, false);
+    return;
+  }
+  top.classList.add('withBoard'); box.classList.remove('hidden');
+  document.getElementById('runLeaders').innerHTML = '<div class="pEmpty">' + t('lb.loading') + '</div>';
+  const run = boardRun = { score, saved:false, saving:false, result:null, req:0 };
+  renderBoardAccount(run, ws.status());
+  // Called now if the login state is already known, and again whenever it changes — such as
+  // logging in from the other tab.
+  boardUnsub = ws.onStatus(st=>{ if(run === boardRun) onBoardStatus(run, st); });
+  if(!ws.status().ready) refreshBoard(run);
+}
+
+function stopRunBoard(){
+  if(boardUnsub){ try{ boardUnsub(); }catch(e){} }
+  boardUnsub = null; boardRun = null;
+}
+
+async function onBoardStatus(run, st){
+  renderBoardAccount(run, st);
+  if(st.approved && !run.saved && !run.saving){
+    run.saving = true;
+    renderBoardAccount(run, st);
+    const r = await window.weddingScores.save('groom', run.score, false, { quiet:true });
+    run.saving = false;
+    if(run !== boardRun) return;
+    run.saved = !!(r && r.saved); run.result = r;
+    renderBoardAccount(run, window.weddingScores.status());
+  }
+  refreshBoard(run);
+}
+
+function renderBoardAccount(run, st){
+  const box = document.getElementById('runAccount');
+  if(!box) return;
+  const ws = window.weddingScores;
+  let msg = '', btn = null, cls = '';
+  if(run.saved){
+    cls = run.result && run.result.newBest ? 'best' : 'ok';
+    msg = t(run.result && run.result.newBest ? 'lb.newBest' : 'lb.saved', { u: escapeBoardHtml(st.username) });
+  } else if(run.saving){
+    msg = t('lb.saving');
+  } else if(!st.ready){
+    msg = t('lb.checking');
+  } else if(run.result && run.result.reason === 'error'){
+    msg = t('lb.saveError');
+  } else if(!st.loggedIn){
+    msg = t('lb.login'); btn = t('lb.loginBtn');
+  } else if(st.rejected){
+    msg = t('lb.rejected');
+  } else if(st.needsVerification){
+    msg = t('lb.verify'); btn = t('lb.accountBtn');
+  } else if(st.needsProfile){
+    msg = t('lb.profile'); btn = t('lb.accountBtn');
+  } else if(!st.approved){
+    msg = t('lb.pending'); btn = t('lb.accountBtn');
+  }
+  box.className = cls;
+  box.innerHTML = '<span>' + msg + '</span>' + (btn ? '<button class="pauseBtn primary" id="runLoginBtn">' + btn + '</button>' : '');
+  const b = document.getElementById('runLoginBtn');
+  if(b) b.addEventListener('click', e=>{
+    e.stopPropagation();
+    // A new tab, so this screen (and the run waiting to be saved) stays where it is.
+    window.open((ws && ws.loginUrl) || '/cuenta', '_blank');
+  });
+}
+
+async function refreshBoard(run){
+  const el = document.getElementById('runLeaders');
+  const req = ++run.req;
+  try{
+    const b = await window.weddingScores.leaderboard('groom', { top:5, score:run.score });
+    if(run !== boardRun || req !== run.req) return;
+    renderBoardRows(run, b);
+  }catch(e){
+    console.error('GROOM: leaderboard unavailable', e);
+    if(run === boardRun && req === run.req) el.innerHTML = '<div class="pEmpty">' + t('lb.unavailable') + '</div>';
+  }
+}
+
+function escapeBoardHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderBoardRows(run, b){
+  const el = document.getElementById('runLeaders');
+  const fmt = n => Math.round(n).toLocaleString();
+  const row = (r, extra) => '<div class="lbRow' + (r.rank === 1 ? ' first' : '') + (r.me ? ' me' : '') + (extra || '') + '">' +
+    '<span class="lbRank">#' + r.rank + '</span><span class="lbName">' + escapeBoardHtml(r.username) + '</span>' +
+    '<span class="lbScore">' + fmt(r.best) + '</span></div>';
+  let html = '';
+  if(!b.top.length) html = '<div class="pEmpty">' + t('lb.empty') + '</div>';
+  else html = b.top.map(r=>row(r)).join('');
+  // You, if you're on the board but not in the top five.
+  if(b.mine && !b.top.some(r=>r.me)){
+    html += '<div class="lbGap">· · ·</div>' + row({ rank:b.mine.rank, username:b.mine.username, best:b.mine.best, me:true });
+  }
+  // A run that isn't saved: where it would land.
+  if(!run.saved && b.scoreRank) html += '<div class="lbNote">' + t('lb.wouldPlace', { n:'<b>#' + b.scoreRank + '</b>' }) + '</div>';
+  el.innerHTML = html;
 }
 
 function scaleStonePanel(id, w, h){

@@ -517,6 +517,7 @@ function restartRun(){
   playerJumping = false; playerJumpQueued = false;
   levelUpMode = 'normal';
   if(typeof resetMysteryBoxes === 'function') resetMysteryBoxes();
+  if(typeof stopRunBoard === 'function') stopRunBoard();   // a run left unsaved stays unsaved
   if(typeof comboReset === 'function') comboReset();
   if(typeof weaponCancelReload === 'function') weaponCancelReload();
   boxState = 'idle';

@@ -367,6 +367,28 @@
     background:radial-gradient(ellipse at 50% 45%, rgba(40,8,10,.45) 0%, rgba(4,4,5,.94) 78%);}
   #gameOverOverlay.hidden{display:none;}
   #runPanel{width:1120px;}
+  #runTop{display:grid;grid-template-columns:1fr;gap:22px;margin-bottom:14px;}
+  #runTop.withBoard{grid-template-columns:1fr 1fr;}
+  #runTop.withBoard #runScoreBlock{display:flex;flex-direction:column;justify-content:center;}
+  /* LEADERBOARD (wedding site): top five, then you if you're further down. */
+  #runBoard.hidden{display:none;}
+  .lbRow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:baseline;padding:6px 8px;
+    border-bottom:1px solid rgba(107,83,48,.35);font-size:12px;letter-spacing:1px;color:var(--txt-2);}
+  .lbRow .lbRank{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--txt-muted);}
+  .lbRow .lbName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lbRow .lbScore{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--gold);}
+  .lbRow.first .lbRank, .lbRow.first .lbName{color:var(--gold);}
+  .lbRow.me{background:#3a2c14;box-shadow:inset 3px 0 0 var(--gold);}
+  .lbRow.me .lbName{color:var(--gold-lt);}
+  .lbGap{text-align:center;color:var(--txt-muted);letter-spacing:6px;font-size:12px;padding:2px 0;}
+  .lbNote{font-size:11px;letter-spacing:1px;color:var(--txt-muted);padding:8px 8px 0;}
+  .lbNote b{font-family:'Press Start 2P',monospace;font-weight:normal;color:var(--gold);}
+  #runAccount{margin-top:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:#2a2013;box-shadow:inset 0 0 0 2px #6b5330;font-size:12px;letter-spacing:1px;color:var(--txt-2);}
+  #runAccount:empty{display:none;}
+  #runAccount.ok{box-shadow:inset 0 0 0 2px #4f7a32;color:#cfe8a8;}
+  #runAccount.best{box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold);}
+  #runAccount .pauseBtn{width:auto;flex:none;padding:9px 14px 7px;font-size:12px;letter-spacing:3px;}
   #runScoreBlock{text-align:center;padding:14px 0 18px;margin-bottom:14px;background:var(--cell);
     box-shadow:inset 3px 3px 0 var(--cell-dark), inset -3px -3px 0 var(--cell-light), 0 0 0 2px var(--cell-line);}
   #runScoreLabel{font-size:12px;letter-spacing:6px;color:var(--vitor);}
@@ -917,10 +939,19 @@
       <span class="chip lvlChip" data-i18n="go.title">YOU DIED</span>
       <span id="runSummary" class="panelSummary"></span>
     </div>
-    <div id="runScoreBlock">
-      <div id="runScoreLabel" data-i18n="go.score">FINAL SCORE</div>
-      <div id="runScore">0</div>
-      <div id="runScoreMath"></div>
+    <div id="runTop">
+      <div id="runScoreBlock">
+        <div id="runScoreLabel" data-i18n="go.score">FINAL SCORE</div>
+        <div id="runScore">0</div>
+        <div id="runScoreMath"></div>
+      </div>
+      <!-- Wedding site only (mariaysabas.es/groom/): the leaderboard and the player's account.
+           Hidden anywhere else, and the score block then takes the full width as before. -->
+      <div id="runBoard" class="runCol hidden">
+        <div class="pauseSectionTitle" data-i18n="lb.title">LEADERBOARD</div>
+        <div id="runLeaders"></div>
+        <div id="runAccount"></div>
+      </div>
     </div>
     <div id="runBody">
       <div class="runCol">
