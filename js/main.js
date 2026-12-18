@@ -53,7 +53,6 @@ function animate(){
   }
 
   if(gameState!=='loading'){
-    updatePosReadout();
     renderFrame();
   }
 }

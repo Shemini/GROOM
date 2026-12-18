@@ -628,23 +628,6 @@ function updateBoss(delta, t){
   updateBossBar(delta);
 }
 
-// Test keys while tuning the fight.
-function bossDebugRecite(){
-  if(!boss) initBoss();
-  if(!boss) return;
-  if(boss.state === 'absent'){ bossBeginRise(); bossNextSentenceAt = gameTime + BOSS_RISE_TIME + 1; return; }
-  // Says the current sentence now, unless it's already been said.
-  if(boss.state === 'active' && (!boss.round || !boss.round.launched)){ bossNextSentenceAt = -1; launchBossSentence(); }
-}
-// Skips the sentence in progress, as if all its Rs had been killed.
-function bossDebugTakeRound(){
-  if(!boss || boss.state !== 'active') return;
-  if(!boss.round) startBossRound();
-  boss.round.launched = true;
-  boss.round.killed = Math.max(boss.round.killed, boss.round.expected);
-  if(boss.round.expected === 0) boss.round.expected = boss.round.killed = 1;
-  checkBossRoundDone();
-}
 
 // ---------- health bar ----------
 function setBossBarVisible(on){

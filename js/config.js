@@ -1,16 +1,5 @@
 "use strict";
 // =================================================================
-// DEV_MODE — the developer tools. Off for the live game. Set to true while testing to get them
-// back:
-//   `  (backtick)  debug panel: +$1000, +level, heal, clear enemies
-//   B             release the cursor and open the tuning panel (LUT, pixel size...)
-//   H / G / T     start a horde / send a boss guest / skip a minute ahead
-//   J / K         the R rises or says its sentence now / skip its current sentence
-//   N             drop a mystery box
-// =================================================================
-const DEV_MODE = false;
-
-// =================================================================
 // CONFIG
 // =================================================================
 const EYE_HEIGHT = 1.68;
@@ -156,9 +145,6 @@ const BOSS_SUMMON_MIN = 10;          // the R rises at minute 10
 const BOSS_RETURN_MIN = 10;          // and, once beaten, again this many minutes after it falls
 // Pecholata's coraza used to refill every wave; with no waves it refills on this timer.
 const SHIELD_REFILL_SECONDS = 60;
-// TEST KEYS (only with DEV_MODE): H starts a horde, G sends a boss guest, T skips a minute
-// ahead, N drops a mystery box.
-const DIRECTOR_DEBUG_KEYS = DEV_MODE;
 
 // Spawning around where you WERE: candidates are taken within SPAWN_MAX_DIST of your position
 // this many seconds ago, and never closer than SPAWN_MIN_DIST to where you are now. Walking
@@ -221,7 +207,6 @@ const BOSS_FALL_TIME = 6.5;          // seconds to topple back down when defeate
 // of that share — 20 Rs in a sentence of five makes each 1% of the total.
 const BOSS_SHAKE = 0.07;             // camera shake at the peak of the rise or fall, metres
 // TEST KEYS while tuning: J recites (or makes it rise if it's down); K takes a whole round.
-const BOSS_DEBUG_KEYS = DEV_MODE;     // J: the R rises / says its sentence now; K: skip a sentence
 const BOSS_RUMBLE_VOLUME = 0.85;
 // A recorded rumble in Audio/Boss/, without extension, replaces the synthesised one. null =
 // synthesise it. (Left null so the game doesn't request a file that doesn't exist yet.)
@@ -1115,7 +1100,7 @@ const interactPromptEl = el('interactPrompt'), spreadRingEl = el('spreadRing'), 
 const startOverlay = el('startOverlay'), pauseOverlay = el('pauseOverlay'), gameOverOverlay = el('gameOverOverlay');
 const loadingFill = el('loadingFill'), loadingLabel = el('loadingLabel'), startBtn = el('startBtn');
 const levelUpEl = el('levelUp'), levelUpCardsEl = el('levelUpCards'), rerollBtnEl = el('rerollBtn');
-const swapMenuEl = el('swapMenu'), swapCardsEl = el('swapCards'), debugPanelEl = el('debugPanel');
+const swapMenuEl = el('swapMenu'), swapCardsEl = el('swapCards');
 
 // =================================================================
 

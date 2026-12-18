@@ -36,13 +36,6 @@ function initPauseMenu(){
   buildControlList();
 }
 
-// Hands over to the B-menu state, which is where the tuning panel lives.
-function openSettingsFromPause(){
-  gameState = 'settings';
-  pauseOverlay.classList.add('hidden');
-  updateLockButtonLabel();
-  updateToolPanelVisibility();
-}
 
 function setPauseView(view){
   pauseView = view;

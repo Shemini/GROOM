@@ -415,7 +415,6 @@
   #settingsModal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
     background:rgba(4,4,5,.72);}
   #settingsModal.hidden{display:none;}
-  /* Not #settingsPanel: that's the developer tuning panel's id. */
   #playerSettingsPanel{width:560px;}
   .setRow{padding:14px 16px;margin-bottom:10px;background:var(--cell);
     box-shadow:inset 3px 3px 0 var(--cell-dark), inset -3px -3px 0 var(--cell-light), 0 0 0 2px var(--cell-line);}
@@ -644,34 +643,6 @@
   #swapPanel{width:740px;max-width:94vw;background:var(--panel);border:2px solid var(--panel-line);padding:26px;text-align:center;}
   #swapPanel h2{font-size:20px;letter-spacing:3px;color:var(--danger);margin:0 0 10px;}
 
-  #debugPanel{position:fixed;bottom:16px;right:16px;z-index:40;background:rgba(10,10,12,0.92);
-    border:2px solid var(--panel-line);padding:10px;display:flex;flex-direction:column;gap:6px;width:160px;}
-  #debugPanel .dbgTitle{font-size:9px;color:var(--txt-muted);letter-spacing:3px;margin-bottom:2px;}
-  #debugPanel button{background:#1c1c20;border:2px solid var(--panel-line);color:var(--txt-2);
-    padding:7px 8px;font-family:'Silkscreen',monospace;letter-spacing:1px;font-size:10px;cursor:pointer;}
-  #debugPanel button:hover{border-color:var(--stam);color:var(--stam);}
-
-  #settingsPanel{position:fixed;top:16px;left:16px;width:240px;max-height:90vh;overflow-y:auto;
-    background:rgba(16,16,19,0.9);border:2px solid var(--panel-line);padding:12px 14px;z-index:41;font-size:10px;}
-  #settingsPanel h3{margin:14px 0 8px;font-size:11px;letter-spacing:2px;color:var(--stam);
-    border-bottom:1px solid var(--panel-line);padding-bottom:5px;}
-  #settingsPanel h3:first-child{margin-top:0;}
-  .rowLabel{display:flex;justify-content:space-between;margin-bottom:3px;color:var(--txt-muted);line-height:1.8;}
-  .rowLabel span.val{color:var(--txt-2);}
-  #settingsPanel input[type=range]{width:100%;margin-bottom:8px;accent-color:var(--stam);}
-  #settingsPanel .tintRow{display:flex;gap:5px;margin-bottom:8px;}
-  #settingsPanel .tintRow input{width:33%;}
-  #settingsPanel select{width:100%;margin-bottom:8px;background:#0d0d0f;color:var(--txt-2);
-    border:2px solid var(--panel-line);padding:4px;font-family:inherit;font-size:10px;}
-  #settingsPanel input[type=color]{width:100%;height:26px;margin-bottom:8px;background:none;border:2px solid var(--panel-line);}
-  .panelBtns{display:flex;gap:6px;margin-top:2px;}
-  .panelBtns button{flex:1;background:#1c1c20;border:2px solid var(--panel-line);color:var(--txt-2);
-    padding:7px 4px;font-family:inherit;font-size:9px;letter-spacing:1px;cursor:pointer;}
-  .panelBtns button:hover{border-color:var(--stam);color:var(--stam);}
-  #jsonOut{width:100%;height:50px;margin-top:6px;background:#0d0d0f;border:2px solid var(--panel-line);
-    color:var(--txt-muted);font-size:9px;padding:5px;resize:none;display:none;}
-  #btnToggleLock{width:100%;margin-bottom:6px;background:#1c1c20;border:2px solid var(--panel-line);color:var(--stam);
-    padding:8px;font-family:inherit;font-size:10px;letter-spacing:1px;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -766,84 +737,6 @@
 <div id="damageFlash"></div>
 <div id="lowHealthPulse"></div>
 
-<div id="settingsPanel">
-  <h3>LOOK SETTINGS</h3>
-  <button id="btnToggleLock">UNLOCK CURSOR [B]</button>
-
-  <div class="rowLabel"><span>Mouse Sensitivity</span><span class="val" id="vMouseSensitivity">0.0022</span></div>
-  <input type="range" id="mouseSensitivity" min="0.0005" max="0.008" step="0.0001" value="0.0022">
-
-  <div class="rowLabel"><span>Face Anim Speed</span><span class="val" id="vFaceAnimSpeed">1.00</span></div>
-  <input type="range" id="faceAnimSpeed" min="0.25" max="3" step="0.05" value="1">
-
-  <div class="rowLabel"><span>Brightness</span><span class="val" id="vBrightness">0.00</span></div>
-  <input type="range" id="brightness" min="-0.5" max="0.5" step="0.01" value="0">
-  <div class="rowLabel"><span>Contrast</span><span class="val" id="vContrast">0.00</span></div>
-  <input type="range" id="contrast" min="-0.8" max="1.5" step="0.01" value="0">
-  <div class="rowLabel"><span>Hue</span><span class="val" id="vHue">0°</span></div>
-  <input type="range" id="hue" min="-180" max="180" step="1" value="0">
-  <div class="rowLabel"><span>Saturation</span><span class="val" id="vSaturation">1.00</span></div>
-  <input type="range" id="saturation" min="0" max="2" step="0.01" value="1">
-  <div class="rowLabel"><span>Tint (R/G/B)</span></div>
-  <div class="tintRow">
-    <input type="range" id="tintR" min="0.3" max="1.7" step="0.01" value="1">
-    <input type="range" id="tintG" min="0.3" max="1.7" step="0.01" value="1">
-    <input type="range" id="tintB" min="0.3" max="1.7" step="0.01" value="1">
-  </div>
-  <div class="rowLabel"><span>Pixel Size</span><span class="val" id="vPixelSize">6</span></div>
-  <input type="range" id="pixelSize" min="1" max="16" step="1" value="6">
-  <div class="panelBtns" style="margin-bottom:8px;"><button id="btnPixelAuto">AUTO</button></div>
-  <div class="rowLabel"><span>LUT Strength</span><span class="val" id="vLutStrength">1.00</span></div>
-  <input type="range" id="lutStrength" min="0" max="1" step="0.01" value="1">
-  <div class="rowLabel"><span>Color Depth</span></div>
-  <select id="colorDepth">
-    <option value="4">4-bit (16 colors)</option>
-    <option value="8" selected>8-bit (256 colors)</option>
-    <option value="16">16-bit (65k colors)</option>
-    <option value="24">24-bit (full)</option>
-  </select>
-
-  <h3>SKY</h3>
-  <div class="rowLabel"><span>Sky Color (zenith)</span></div>
-  <input type="color" id="skyColor" value="#3a5f8a">
-  <div class="rowLabel"><span>Horizon Tint</span></div>
-  <input type="color" id="horizonColor" value="#ccf0ff">
-  <div class="rowLabel"><span>Horizon Sharpness</span><span class="val" id="vHorizonSharpness">2.0</span></div>
-  <input type="range" id="horizonSharpness" min="0.3" max="8" step="0.1" value="2.0">
-
-  <h3>LIGHTING</h3>
-  <div class="rowLabel"><span>Sun Color</span></div>
-  <input type="color" id="sunColor" value="#fff2df">
-  <div class="rowLabel"><span>Sun Intensity</span><span class="val" id="vSunIntensity">1.10</span></div>
-  <input type="range" id="sunIntensity" min="0" max="3" step="0.01" value="1.1">
-  <div class="rowLabel"><span>Ambient Color</span></div>
-  <input type="color" id="ambientColor" value="#4a5a78">
-  <div class="rowLabel"><span>Ambient Intensity</span><span class="val" id="vAmbientIntensity">0.70</span></div>
-  <input type="range" id="ambientIntensity" min="0" max="2" step="0.01" value="0.7">
-  <div class="rowLabel"><span>Contact Shadow Color</span></div>
-  <input type="color" id="contactShadowColor" value="#000000">
-  <div class="rowLabel"><span>Contact Shadow Opacity</span><span class="val" id="vContactShadowOpacity">0.45</span></div>
-  <input type="range" id="contactShadowOpacity" min="0" max="1" step="0.01" value="0.45">
-
-  <h3>POSITION</h3>
-  <div class="rowLabel"><span>Current XZ</span></div>
-  <div id="posReadout" style="font-size:11px;color:var(--bone);margin-bottom:8px;">x: 0.00, z: 0.00</div>
-  <div class="panelBtns">
-    <button id="btnAddPoint">ADD POINT</button>
-    <button id="btnClearPoints">CLEAR</button>
-  </div>
-  <div class="rowLabel"><span>Captured Points (<span id="pointCount">0</span>)</span></div>
-  <textarea id="pointsOut" readonly style="width:100%;height:80px;margin-bottom:6px;background:#0d0d0f;border:1px solid var(--panel-line);color:var(--dim);font-size:9px;padding:5px;resize:none;"></textarea>
-  <div class="panelBtns">
-    <button id="btnExportPoints">EXPORT nav_nodes.js</button>
-  </div>
-
-  <div class="panelBtns">
-    <button id="btnReset">RESET</button>
-    <button id="btnCopy">COPY JSON</button>
-  </div>
-  <textarea id="jsonOut" readonly></textarea>
-</div>
 
 <!-- The R's health: five equal shares, one per round of the fight. -->
 <div id="bossBar">
@@ -1033,14 +926,6 @@
     <div class="lvlSub" id="swapSub">Choose a weapon to replace</div>
     <div id="swapCards"></div>
   </div>
-</div>
-
-<div id="debugPanel" class="hidden">
-  <div class="dbgTitle">DEBUG</div>
-  <button id="dbgMoney">+$1000</button>
-  <button id="dbgLevel">FORCE LEVEL UP</button>
-  <button id="dbgHeal">FULL HEAL</button>
-  <button id="dbgWave">CLEAR ENEMIES</button>
 </div>
 
 

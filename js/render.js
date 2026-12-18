@@ -55,7 +55,6 @@ function init(){
 
   startBtn.addEventListener('click', ()=>{ if(startBtn.disabled) return; stopTitleAudio(); requestLock(); });
   initPauseMenu();   // Resume is an explicit button now, so stray clicks don't unpause
-  el('btnToggleLock').addEventListener('click', toggleCursorLock);
   // Restart in place: reloading re-downloaded the whole level and replayed the title.
   el('restartBtn').addEventListener('click', restartRun);
 
@@ -73,20 +72,12 @@ function init(){
   swapCardsEl.addEventListener('click', e=>{
     const card = e.target.closest('.lvlCard'); if(card) confirmSwap(parseInt(card.dataset.slot,10));
   });
-  el('dbgMoney').addEventListener('click', ()=>{ player.money+=1000; updateHUD(); });
-  el('dbgLevel').addEventListener('click', ()=>{ player.pendingLevelUps++; maybeShowLevelUp(); });
-  el('dbgHeal').addEventListener('click', ()=>{ player.health=player.maxHealth; updateHUD(); });
-  el('dbgWave').addEventListener('click', ()=>{
-    for(let i=zombies.length-1;i>=0;i--){ if(zombies[i].hpBar) zombies[i].hpBar.remove(); scene.remove(zombies[i].group); zombies.splice(i,1); }
-  });
 
   applyStaticTranslations();   // before anything is shown, so the first frame is already localised
   initMenus();                 // saved sensitivity and volume, before anything can use them
   initLanding();
   refreshLandingText();
-  wireSettingsUI();
   applySettingsToUI();
-  updateToolPanelVisibility();
   loadFace();
   initHUD();
   initFPV();
@@ -96,40 +87,6 @@ function init(){
 }
 
 function requestLock(){ initAudio(); loadWeaponAudio(); renderer.domElement.requestPointerLock(); }
-
-function toggleCursorLock(){
-  if(gameState==='playing'){
-    gameState = 'settings';
-    document.exitPointerLock();
-    updateLockButtonLabel();
-  } else if(gameState==='settings' || gameState==='menu'){
-    requestLock();
-  }
-}
-// The tuning panels are development tools, so they're kept out of the way while actually
-// playing and reappear whenever the cursor is released (B, pause, or a level-up screen).
-function updateToolPanelVisibility(){
-  const playing = (gameState === 'playing');
-  const settings = el('settingsPanel');
-  if(!DEV_MODE){
-    // Live game: neither panel is ever shown.
-    if(settings) settings.style.display = 'none';
-    const d = el('debugPanel');
-    if(d){ d.classList.add('hidden'); d.style.display = 'none'; }
-    return;
-  }
-  // Only on the deliberate cursor-unlock screen (B). Pause, level-up and the title screen all
-  // have their own UI, and the tuning panel was cluttering every one of them.
-  if(settings) settings.style.display = (gameState === 'settings') ? '' : 'none';
-  const dbg = el('debugPanel');
-  // The debug panel also has its own backtick toggle; don't override that when it's hidden.
-  if(dbg && !dbg.classList.contains('hidden')) dbg.style.display = playing ? 'none' : '';
-}
-
-function updateLockButtonLabel(){
-  const btn = el('btnToggleLock');
-  if(btn) btn.textContent = gameState==='playing' ? 'UNLOCK CURSOR [B]' : 'LOCK CURSOR [B]';
-}
 
 function onPointerLockChange(){
   isLocked = document.pointerLockElement === renderer.domElement;
@@ -143,8 +100,6 @@ function onPointerLockChange(){
     pauseOverlay.classList.remove('hidden');
     openPauseMenu();
   }
-  updateLockButtonLabel();
-  updateToolPanelVisibility();
 }
 
 let wheelAccum = 0;
@@ -183,14 +138,6 @@ function onMouseMove(e){
 }
 
 function handleKeyDown(e){
-  // Test keys while the boss is being tuned: J recites (or makes it rise if it's down),
-  // K takes a whole round off it, for reaching the defeat without playing five rounds.
-  if(BOSS_DEBUG_KEYS && gameState==='playing'){
-    if(e.code==='KeyJ' && typeof bossDebugRecite === 'function'){ bossDebugRecite(); return; }
-    if(e.code==='KeyK' && typeof bossDebugTakeRound === 'function'){ bossDebugTakeRound(); return; }
-  }
-  if(typeof directorDebugKey === 'function' && directorDebugKey(e.code)) return;
-  if(typeof mysteryBoxDebugKey === 'function' && mysteryBoxDebugKey(e.code)) return;
   // Jump. Queued here and taken by the next movement update, so a tap is never missed between
   // frames; preventDefault stops the page scrolling when the pointer isn't locked.
   if(e.code==='Space' && gameState==='playing'){ e.preventDefault(); playerJumpQueued = true; }
@@ -200,9 +147,6 @@ function handleKeyDown(e){
   if(e.code==='Escape' && gameState==='paused'){ resumeFromPause(); return; }
   if(e.code==='KeyR' && gameState==='playing') startReload();
   if(e.code==='KeyM' && gameState!=='loading' && gameState!=='menu') toggleMute();
-  // Developer tools: only with DEV_MODE (config.js).
-  if(DEV_MODE && e.code==='KeyB') toggleCursorLock();
-  if(DEV_MODE && e.code==='Backquote'){ debugPanelEl.classList.toggle('hidden'); debugPanelEl.style.display=''; updateToolPanelVisibility(); }
   if(e.code==='KeyE' && gameState==='playing' && currentInteractable){
     if(currentInteractable.type==='station') interactStation(currentInteractable.station);
     else if(currentInteractable.type==='box') interactBox();
@@ -514,129 +458,6 @@ function applySettingsToUI(){
   rebuildRenderTarget();
 }
 
-function wireSettingsUI(){
-  const bind = (id, uniformKey, fmt) => {
-    const input = el(id), label = el('v'+id.charAt(0).toUpperCase()+id.slice(1));
-    input.addEventListener('input', ()=>{
-      const v = parseFloat(input.value);
-      settings[id] = v;
-      if(id==='pixelSize'){ settings.autoPixel = false; rebuildRenderTarget(); updatePixelAutoLabel(); }
-      else if(quadMaterial.uniforms[uniformKey||id]) quadMaterial.uniforms[uniformKey||id].value = v;
-      if(label) label.textContent = fmt ? fmt(v) : v.toFixed(2);
-    });
-  };
-  bind('mouseSensitivity', null, v=>v.toFixed(4));
-  bind('faceAnimSpeed');
-  bind('brightness'); bind('contrast'); bind('hue', 'hue', v=>Math.round(v)+'°');
-  bind('saturation'); bind('pixelSize', null, v=>Math.round(v)); bind('lutStrength');
-
-  ['tintR','tintG','tintB'].forEach(id=>{
-    el(id).addEventListener('input', ()=>{
-      settings[id] = parseFloat(el(id).value);
-      quadMaterial.uniforms.tint.value.set(settings.tintR, settings.tintG, settings.tintB);
-    });
-  });
-
-  el('btnPixelAuto').addEventListener('click', ()=>{
-    settings.autoPixel = true;
-    rebuildRenderTarget();
-    updatePixelAutoLabel();
-  });
-
-  const onColorDepth = ()=>{
-    const v = parseInt(el('colorDepth').value, 10);
-    if(!isNaN(v)) settings.colorDepth = v;
-  };
-  el('colorDepth').addEventListener('change', onColorDepth);
-  el('colorDepth').addEventListener('input', onColorDepth); // some browsers only emit one of these
-
-  el('skyColor').addEventListener('input', ()=>{
-    settings.skyColor = el('skyColor').value;
-    skyMaterial.uniforms.skyColor.value.set(settings.skyColor);
-  });
-  el('horizonColor').addEventListener('input', ()=>{
-    settings.horizonColor = el('horizonColor').value;
-    skyMaterial.uniforms.horizonColor.value.set(settings.horizonColor);
-  });
-  el('horizonSharpness').addEventListener('input', ()=>{
-    const v = parseFloat(el('horizonSharpness').value);
-    settings.horizonSharpness = v;
-    skyMaterial.uniforms.horizonSharpness.value = v;
-    el('vHorizonSharpness').textContent = v.toFixed(1);
-  });
-
-  el('sunColor').addEventListener('input', ()=>{
-    settings.sunColor = el('sunColor').value;
-    sunLight.color.set(settings.sunColor);
-  });
-  el('sunIntensity').addEventListener('input', ()=>{
-    const v = parseFloat(el('sunIntensity').value);
-    settings.sunIntensity = v; sunLight.intensity = v;
-    el('vSunIntensity').textContent = v.toFixed(2);
-  });
-  el('ambientColor').addEventListener('input', ()=>{
-    settings.ambientColor = el('ambientColor').value;
-    ambientLight.color.set(settings.ambientColor);
-  });
-  el('ambientIntensity').addEventListener('input', ()=>{
-    const v = parseFloat(el('ambientIntensity').value);
-    settings.ambientIntensity = v; ambientLight.intensity = v;
-    el('vAmbientIntensity').textContent = v.toFixed(2);
-  });
-  el('contactShadowColor').addEventListener('input', ()=>{
-    settings.contactShadowColor = el('contactShadowColor').value;
-    zombies.forEach(z=>z.blob.material.color.set(settings.contactShadowColor));
-  });
-  el('contactShadowOpacity').addEventListener('input', ()=>{
-    const v = parseFloat(el('contactShadowOpacity').value);
-    settings.contactShadowOpacity = v;
-    zombies.forEach(z=>z.blob.material.opacity = v);
-    el('vContactShadowOpacity').textContent = v.toFixed(2);
-  });
-
-  el('btnReset').addEventListener('click', ()=>{
-    Object.assign(settings, DEFAULT_SETTINGS);
-    applySettingsToUI();
-  });
-
-  el('btnCopy').addEventListener('click', ()=>{
-    const json = JSON.stringify(settings, null, 2);
-    const box = el('jsonOut');
-    box.style.display='block'; box.value=json; box.select();
-    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(json).catch(()=>{});
-  });
-
-  el('btnAddPoint').addEventListener('click', ()=>{
-    const x = parseFloat(camera.position.x.toFixed(2));
-    const z = parseFloat(camera.position.z.toFixed(2));
-    capturedNodes.push({ id: 'node'+(capturedNodes.length+1), x, z });
-    refreshPointsList();
-  });
-  el('btnClearPoints').addEventListener('click', ()=>{
-    capturedNodes = [];
-    refreshPointsList();
-  });
-  el('btnExportPoints').addEventListener('click', ()=>{
-    if(capturedNodes.length===0) return;
-    const body = capturedNodes.map(n=>`  { id:'${n.id}', x:${n.x}, z:${n.z} },`).join('\n');
-    const text = `const NAV_NODES = [\n${body}\n];\n`;
-    const blob = new Blob([text], {type:'text/javascript'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'nav_nodes.js';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  });
-}
-
-let capturedNodes = [];
-function refreshPointsList(){
-  const box = document.getElementById('pointsOut');
-  const countEl = document.getElementById('pointCount');
-  if(countEl) countEl.textContent = capturedNodes.length;
-  if(box) box.value = capturedNodes.map(n=>`{ id:'${n.id}', x:${n.x}, z:${n.z} },`).join('\n');
-}
-
 function updatePixelAutoLabel(){
   const b = el('btnPixelAuto');
   if(b) b.textContent = settings.autoPixel ? ('AUTO ('+autoPixelSize()+')') : 'SET AUTO';
@@ -646,10 +467,5 @@ function updatePixelAutoLabel(){
   if(s) s.value = effectivePixelSize();
 }
 
-function updatePosReadout(){
-  const el2 = document.getElementById('posReadout');
-  if(!el2 || !camera) return;
-  el2.textContent = `x: ${camera.position.x.toFixed(2)}, z: ${camera.position.z.toFixed(2)}`;
-}
 
 // =================================================================

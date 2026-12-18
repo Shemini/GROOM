@@ -276,20 +276,6 @@ function enemyDisplayName(id){
   return v !== key ? v : id.replace(/([a-z])([A-Z])/g, '$1 $2').toUpperCase();
 }
 
-// ---------- test keys ----------
-function directorDebugKey(code){
-  if(!DIRECTOR_DEBUG_KEYS || gameState !== 'playing' || !director.started) return false;
-  if(code === 'KeyH'){ startHorde(); return true; }
-  if(code === 'KeyG'){ spawnMiniBoss(); return true; }
-  if(code === 'KeyT'){
-    // Skip a minute: the clock jumps and everything keyed to it catches up.
-    gameTime += 60;
-    director.history.forEach(p=>p.t += 60);
-    showWaveBanner(formatRunClock(gameTime), '+1:00');
-    return true;
-  }
-  return false;
-}
 
 function formatRunClock(sec){
   const s = Math.max(0, Math.floor(sec)), m = Math.floor(s/60);

@@ -226,10 +226,3 @@ function soundMysteryBoxAppear(){
   setTimeout(()=>playTone(2093, 0.5, 'sine', 0.12), 4*95);
 }
 
-// ---------- test key ----------
-// N drops a box right away, somewhere on the map as usual.
-function mysteryBoxDebugKey(code){
-  if(!DIRECTOR_DEBUG_KEYS || gameState !== 'playing' || code !== 'KeyN') return false;
-  spawnMysteryBox();
-  return true;
-}
