@@ -211,18 +211,17 @@ const BOSS_RUMBLE_VOLUME = 0.85;
 // A recorded rumble in Audio/Boss/, without extension, replaces the synthesised one. null =
 // synthesise it. (Left null so the game doesn't request a file that doesn't exist yet.)
 const BOSS_RUMBLE_FILE = null;
-// Recited in this order, so list them from fewest Rs to most: the last one is the final round.
-// Each can carry a recording in Audio/Boss/ (`voice`, file name without .ogg). While the voice
-// plays, the letters stream out of the R at the speed of the speech. Without one, the line
-// flies out at a fixed pace. Only the trilled Rs count (see BOSS_ONLY_STRONG_R); the number
-// after each line is how many that is.
-// PLACEHOLDERS except El perro de San Roque: replace them with your own lines.
+// Recited in this order, from fewest Rs to most: the last one is the final round. Each has a
+// recording in Audio/Boss/ (`voice`, file name without .ogg); while it plays, the letters stream
+// out of the R at the speed of the speech. Only the trilled Rs count (see BOSS_ONLY_STRONG_R):
+// the number after each line is how many that is, and so how many R enemies it sends.
 const BOSS_SENTENCES = [
-  { text:'Rápido corre el ratón' },                                                   // 4
+  { text:'Avenida de Iparraguirre', voice:'Iparraguirre' },                           // 4
+  { text:'Esparraguillos con algarrobo', voice:'Esparraguillos' },                    // 4
   { text:'El perro de San Roque no tiene rabo porque Ramón Ramírez se lo ha arrancado',
     voice:'ElPerroDeSanRoque' },                                                      // 8
-  { text:'Erre con erre cigarro, erre con erre barril' },                             // 12
-  { text:'Erre con erre guitarra, erre con erre barril, rápido ruedan los carros cargados de azúcar del ferrocarril' }, // 20
+  { text:'Doña Dírriga Dárriga, Dorriga, trompa pitárriga, tiene unos guantes de pellejo de zírriga, zárriga, zórriga, trompa pitárriga, le vienen grandes.',
+    voice:'DonaDirriga' },                                                            // 16
 ];
 const BOSS_VOICE_DIR = './Audio/Boss/';
 const BOSS_VOICE_VOLUME = 1.0;        // constant: no falloff, it's meant to fill the sky
